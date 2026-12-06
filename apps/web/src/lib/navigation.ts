@@ -16,7 +16,7 @@ export const navigationItems = [
   { key: "inventory", icon: Layers3, href: null, group: "workspace" },
   { key: "purchases", icon: ClipboardList, href: null, group: "workspace" },
   { key: "sales", icon: ShoppingBag, href: null, group: "workspace" },
-  { key: "warehouses", icon: Warehouse, href: null, group: "manage" },
+  { key: "warehouses", icon: Warehouse, href: "/warehouses", group: "manage" },
   { key: "suppliers", icon: Truck, href: null, group: "manage" },
   { key: "reports", icon: ChartNoAxesCombined, href: null, group: "manage" },
   { key: "settings", icon: Settings2, href: null, group: "manage" },

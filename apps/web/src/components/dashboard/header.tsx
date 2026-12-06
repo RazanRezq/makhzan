@@ -12,9 +12,9 @@ import { MobileNavigation } from "./mobile-navigation";
 export function Header({ userName, ...companyProps }: CompanySwitcherProps & { userName: string }) {
   const t = useTranslations("Shell");
   const pathname = usePathname();
-  const currentSection = pathname.startsWith("/products")
-    ? t("products")
-    : t("overview");
+  const currentSection = t(
+    pathname === "/warehouses" ? "warehouses" : pathname.startsWith("/products") ? "products" : "overview",
+  );
   return (
     <header className="sticky top-0 z-20 flex min-h-20 items-center justify-between gap-3 border-b bg-card px-4 sm:px-8">
       <div className="flex min-w-0 items-center gap-3">

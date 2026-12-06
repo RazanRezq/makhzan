@@ -15,6 +15,7 @@ import * as schema from "@/server/db/schema";
 import type { AuthSession } from "@/server/auth/auth";
 import type { ActionManifest } from "next/dist/build/webpack/plugins/flight-client-entry-plugin";
 import type { ProductListItem } from "@/lib/products/catalog.types";
+import type { WarehouseActionResult } from "@/lib/warehouses/types";
 
 type RunningServer = {
   baseUrl: string;
@@ -78,11 +79,11 @@ function renderedDocument(html: string) {
   return new JSDOM(html).window.document;
 }
 
-function mutationResult(body: string): ProductMutationResult {
+function mutationResult<Result = ProductMutationResult>(body: string): Result {
   for (const line of body.split("\n")) {
     const payload = line.slice(line.indexOf(":") + 1);
     if (!payload.startsWith('{"ok":')) continue;
-    return JSON.parse(payload) as ProductMutationResult;
+    return JSON.parse(payload) as Result;
   }
   throw new Error("The Server Action response contained no typed mutation result.");
 }
@@ -346,6 +347,10 @@ beforeAll(async () => {
   disabledServer = await startProductionServer(false);
   authenticatedCookie = await authenticate(enabledServer);
   await seedCatalog(memberTenantId);
+  await pool.query(
+    "insert into warehouses(tenant_id,code,name) values ($1,'HTTP-OWN-WH','Authorized warehouse'),($2,'HTTP-PRIVATE-WH','Private warehouse')",
+    [memberTenantId, privateTenantId],
+  );
 });
 
 afterAll(async () => {
@@ -1004,5 +1009,70 @@ describe("Products Server Action authorization and persistence", () => {
     } finally {
       if (condition === "inactive-tenant") await pool.query("update tenants set status='ACTIVE' where id=$1", [memberTenantId]);
     }
+  });
+});
+
+describe("warehouse routes and Server Actions", () => {
+  it.each([["en", "ltr", "Warehouses"], ["ar", "rtl", "المستودعات"]])(
+    "serves the authorized catalog and navigation in %s (%s)",
+    async (locale, direction, heading) => {
+      if (!enabledServer || !authenticatedCookie) throw new Error("Test fixture unavailable.");
+      const response = await fetch(`${enabledServer.baseUrl}/${locale}/warehouses?search=HTTP`, {
+        headers: { Cookie: authenticatedCookie },
+      });
+      expect(response.status).toBe(200);
+      const body = await response.text();
+      const document = renderedDocument(body);
+      expect(document.documentElement.getAttribute("dir")).toBe(direction);
+      // Streamed page HTML can be emitted outside <main> until Next relocates it.
+      expect(Array.from(document.querySelectorAll("h1"), (element) => element.textContent)).toContain(heading);
+      expect(document.querySelector(`nav a[href="/${locale}/warehouses"][aria-current="page"]`)).not.toBeNull();
+      expect(document.querySelector("table tbody")?.textContent).toContain("HTTP-OWN-WH");
+      expect(body).not.toContain("HTTP-PRIVATE-WH");
+      expect(response.headers.get("cache-control")).toContain("private");
+      expect(response.headers.get("cache-control")).toContain("no-store");
+    },
+  );
+
+  it("does not deliver inventory data to an anonymous warehouse request", async () => {
+    if (!enabledServer) throw new Error("Test fixture unavailable.");
+    const response = await fetch(`${enabledServer.baseUrl}/en/warehouses`, { redirect: "manual" });
+    const body = await response.text();
+    expect(response.status).toBe(200);
+    expect(body).toContain("NEXT_REDIRECT;replace;/en/sign-in;307;");
+    expect(body).not.toContain("HTTP-OWN-WH");
+  });
+
+  it("renders safe feedback for repeated filters rather than loading a catalog", async () => {
+    if (!enabledServer || !authenticatedCookie) throw new Error("Test fixture unavailable.");
+    const response = await fetch(`${enabledServer.baseUrl}/en/warehouses?status=ACTIVE&status=INACTIVE`, {
+      headers: { Cookie: authenticatedCookie },
+    });
+    expect(response.status).toBe(200);
+    expect(renderedDocument(await response.text()).querySelector("main [role=alert]")?.textContent)
+      .toContain("Check the warehouse details or filters");
+  });
+
+  it("persists creation, edit and lifecycle actions through the real Next.js route", async () => {
+    if (!authenticatedCookie) throw new Error("Test fixture unavailable.");
+    const expectedVersion = await currentVersion(authenticatedCookie);
+    const data = { code: " http-created-wh ", name: "New HTTP warehouse", expectedVersion };
+    const mutate = async (name: string, input: unknown) => {
+      const response = await action(name, "/en/warehouses", input, authenticatedCookie!);
+      expect(response.status).toBe(200);
+      return mutationResult<WarehouseActionResult>(await response.text());
+    };
+    expect(await mutate("createWarehouseAction", data)).toEqual({ ok: true });
+    expect(await mutate("createWarehouseAction", data)).toEqual({ ok: false, code: "DUPLICATE_CODE" });
+    const { rows: [warehouse] } = await pool.query<{ id: string }>("select id from warehouses where tenant_id=$1 and code='HTTP-CREATED-WH'", [memberTenantId]);
+    expect(warehouse?.id).toMatch(/^[a-f0-9-]{36}$/);
+    const target = { id: warehouse.id, expectedVersion };
+    expect(await mutate("updateWarehouseAction", { ...data, ...target, name: "Edited HTTP warehouse" })).toEqual({ ok: true });
+    expect(await mutate("archiveWarehouseAction", target)).toEqual({ ok: true });
+    expect((await pool.query("select status from warehouses where tenant_id=$1 and id=$2", [memberTenantId, warehouse.id])).rows)
+      .toEqual([{ status: "INACTIVE" }]);
+    expect(await mutate("reactivateWarehouseAction", target)).toEqual({ ok: true });
+    expect((await pool.query("select status, name from warehouses where tenant_id=$1 and id=$2", [memberTenantId, warehouse.id])).rows)
+      .toEqual([{ status: "ACTIVE", name: "Edited HTTP warehouse" }]);
   });
 });

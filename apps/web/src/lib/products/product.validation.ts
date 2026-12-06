@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  CATALOG_PAGE_SIZES,
+  catalogPageSchema,
+  catalogPageSizeSchema,
+} from "@/lib/database/catalog-validation";
 import { contextVersionSchema } from "@/lib/tenancy/validation";
 import {
   normalizeCategoryCode,
@@ -46,16 +51,7 @@ export const productStatusSchema = z
   .strict();
 export const productIdSchema = z.object({ id: z.uuid() }).strict();
 
-const positiveInteger = z
-  .union([
-    z.number().int(),
-    z
-      .string()
-      .regex(/^[1-9]\d{0,6}$/)
-      .transform(Number),
-  ])
-  .pipe(z.number().int().min(1).max(1_000_000));
-export const PRODUCT_PAGE_SIZES = [10, 25, 50, 100] as const;
+export const PRODUCT_PAGE_SIZES = CATALOG_PAGE_SIZES;
 export const productQuerySchema = z
   .object({
     search: z
@@ -83,12 +79,8 @@ export const productQuerySchema = z
     status: z.enum(["ALL", "ACTIVE", "INACTIVE"]).default("ALL"),
     sort: z.enum(["sku", "name", "createdAt"]).default("createdAt"),
     direction: z.enum(["asc", "desc"]).default("desc"),
-    page: positiveInteger.default(1),
-    pageSize: positiveInteger
-      .refine((value) =>
-        (PRODUCT_PAGE_SIZES as readonly number[]).includes(value),
-      )
-      .default(25),
+    page: catalogPageSchema.default(1),
+    pageSize: catalogPageSizeSchema.default(25),
   })
   .strict();
 export function parseProductQuery(input: unknown = {}) {

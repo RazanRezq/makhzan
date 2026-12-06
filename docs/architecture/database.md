@@ -69,8 +69,19 @@ in a future integration design.
 - Tenant FK uses `ON DELETE RESTRICT` and `ON UPDATE RESTRICT`.
 - Index: `(tenant_id, name, id)` for tenant-scoped lists.
 
-Products and warehouses are archived by changing status to `INACTIVE`; no Group
-A service performs hard deletion.
+- Group F uses the existing table for tenant-scoped management without schema
+  changes or automatic seeding. Codes are normalized with NFKC, trimmed and
+  uppercased before validating the database's 32-character ASCII code format.
+  Names are trimmed. Archived codes stay reserved to the same tenant.
+- Warehouses are read directly by the Server Component through the domain
+  service. The list takes its total and bounded rows from the same PostgreSQL
+  snapshot, with a UUID tie-breaker. Only owners and managers can mutate via
+  Server Actions; every write checks the session, origin, locked membership,
+  and active context version.
+
+Products and warehouses are archived by changing status to `INACTIVE`. Warehouse
+records are not hard-deleted; stock-dependent archival restrictions are deferred
+until the Inventory domain exists.
 
 ## Timestamp enforcement
 
@@ -108,6 +119,12 @@ defaults, required fields, tenant-scoped SKU and warehouse uniqueness,
 cross-tenant SKU reuse, foreign keys, deletion restriction, tenant-filtered
 queries, extensible codes, SKU normalization/collisions, and repeated/concurrent
 timestamp updates.
+
+Group F adds warehouse service tests to the database suite and localized route
+and Server Action tests to the HTTP suite. Browser checks for desktop/mobile
+layout, RTL/LTR rendering, keyboard/focus behavior, and interactive lifecycle
+flows are **NOT VERIFIED** in a real browser. HTTP and component checks do not
+replace those checks.
 
 ## Known limitations and deferred decisions
 

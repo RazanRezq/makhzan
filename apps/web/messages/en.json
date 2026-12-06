@@ -83,6 +83,7 @@
     "mobileDescription": "Navigate Makhzan. Sections marked Soon are not available yet."
   },
   "Shell": {
+    "warehouses": "Warehouses",
     "skip": "Skip to main content",
     "workspace": "Your workspace",
     "overview": "Overview",
@@ -326,6 +327,67 @@
       "description": "Company onboarding is not available yet.",
       "accessPolicy": "You can view the authenticated demo workspace and its synthetic catalog. This account has no tenant membership or access to real business data.",
       "viewDemo": "View demo workspace"
+    }
+  },
+  "Warehouses": {
+    "metadata": "Warehouses | Makhzan",
+    "title": "Warehouses",
+    "description": "Manage the warehouses for your active company.",
+    "code": "Warehouse code",
+    "name": "Warehouse name",
+    "status": "Status",
+    "actions": "Actions",
+    "search": "Search by code or name",
+    "sort": "Sort by",
+    "pageSize": "Rows per page",
+    "apply": "Apply filters",
+    "clear": "Reset filters",
+    "total": "Total: {total}",
+    "pagination": "Warehouse pages",
+    "page": "Page {current} of {count}",
+    "previous": "Previous page",
+    "next": "Next page",
+    "empty": "No warehouses yet",
+    "emptyWriteHint": "Add a warehouse to get started.",
+    "emptyReadHint": "Warehouses will appear here when a manager adds them.",
+    "noMatches": "No matching warehouses",
+    "clearHint": "Try changing or resetting your filters.",
+    "loading": "Loading warehouses",
+    "loadError": "Warehouses could not be loaded",
+    "retry": "Try again",
+    "add": "Add warehouse",
+    "close": "Close",
+    "refresh": "Refresh workspace",
+    "saving": "Saving…",
+    "formDescription": "Enter a unique code and a name for this warehouse.",
+    "archiveDescription": "Archive {name}? Its record will be kept and you can reactivate it later.",
+    "reactivateDescription": "Make {name} active again?",
+    "statuses": { "ALL": "All statuses", "ACTIVE": "Active", "INACTIVE": "Inactive" },
+    "sorts": {
+      "name:asc": "Name: A to Z",
+      "name:desc": "Name: Z to A",
+      "code:asc": "Code: ascending",
+      "code:desc": "Code: descending",
+      "createdAt:asc": "Oldest first",
+      "createdAt:desc": "Newest first"
+    },
+    "labels": { "edit": "Edit {name}", "archive": "Archive {name}", "reactivate": "Reactivate {name}" },
+    "titles": { "create": "Add warehouse", "edit": "Edit warehouse", "archive": "Archive warehouse", "reactivate": "Reactivate warehouse" },
+    "submit": { "create": "Create warehouse", "edit": "Save changes", "archive": "Confirm archive", "reactivate": "Confirm reactivation" },
+    "success": { "create": "Warehouse created.", "edit": "Warehouse updated.", "archive": "Warehouse archived.", "reactivate": "Warehouse reactivated." },
+    "validation": {
+      "code": "Enter a code up to 32 characters. Start with a Latin letter or digit; only letters, digits, and . _ / - are allowed.",
+      "name": "Enter a name up to 160 characters."
+    },
+    "errors": {
+      "INVALID_INPUT": "Check the warehouse details or filters and try again.",
+      "DUPLICATE_CODE": "That code is already used by a warehouse in this company.",
+      "NOT_FOUND": "This warehouse is no longer available.",
+      "UNAVAILABLE": "Warehouses are temporarily unavailable. Try again.",
+      "UNAUTHENTICATED": "Your session has ended. Sign in again.",
+      "FORBIDDEN": "You no longer have permission to do this.",
+      "NO_TENANT": "Select an active company before continuing.",
+      "STALE_CONTEXT": "Your active company changed. Refresh the workspace before trying again."
     }
   },
   "NotFound": {
