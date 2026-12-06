@@ -2,7 +2,7 @@ import "server-only";
 
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import { parseDatabaseUrl } from "./environment";
+import { databaseUrlForApplication } from "./environment";
 import * as schema from "./schema";
 
 const globalDatabase = globalThis as typeof globalThis & {
@@ -12,7 +12,7 @@ const globalDatabase = globalThis as typeof globalThis & {
 export const databasePool =
   globalDatabase.makhzanDatabasePool ??
   new Pool({
-    connectionString: parseDatabaseUrl(process.env.DATABASE_URL),
+    connectionString: databaseUrlForApplication(process.env.DATABASE_URL),
   });
 
 if (process.env.NODE_ENV !== "production") {
