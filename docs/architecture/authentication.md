@@ -28,7 +28,10 @@ Before a public deployment, configure and verify the trusted ingress: it must
 overwrite/sanitize the client IP header, and the application origin must be
 reachable only through that ingress. The current Better Auth default reads
 `X-Forwarded-For`. A directly exposed server can accept forged single-value IP
-headers; an unresolved IP can skip rate limiting in production. The database
+headers. With the locked Better Auth 1.7.12 configuration, an unresolved IP
+falls back to a shared per-path bucket, potentially throttling unrelated users.
+See the [ingress review](../deployment/heroku.md#auth-ingress-and-private-staging-access).
+The database
 limiter is tested across instances and concurrent requests, but that does not
 prove a deployment's proxy trust configuration. Hosting is deferred; no hosting
 provider or proxy trust range is assumed here. See the
@@ -52,7 +55,7 @@ B because no email provider is configured. Social login, MFA, and SSO remain def
 
 ## Access policy
 
-The localized dashboard and Products page require a database-validated session
+The localized dashboard, Products and Warehouses require a database-validated session
 both in their shared layout and at each page before protected content or data is
 produced. This page-level guard prevents Next.js parallel rendering from
 serializing child content before a layout redirect resolves. The tenant-scoped
@@ -99,4 +102,5 @@ identity tables, indexes, and foreign keys, and leaves business rows intact.
 
 CI reports the full dependency audit without filtering out the four moderate
 esbuild-chain entries. Their reachability assessment and remediation limitation
-are recorded in the root README. Production deployment remains out of scope.
+are recorded in the [quality review](../verification/README.md#dependency-security).
+Production deployment remains out of scope.

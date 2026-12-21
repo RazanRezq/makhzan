@@ -1,5 +1,9 @@
 # Sprint 01 — Group C: Quality and Performance
 
+> Historical snapshot at `469bba7`. The demo API, in-memory catalog, two-suite
+> setup and audit results describe Sprint 01 only. See the [current checks](../verification/README.md),
+> [Docker commands](../development/local.md#verification) and [database benchmark](../performance/products-postgres.md).
+
 ## Test architecture and commands
 
 Vitest has two independent projects:
@@ -28,8 +32,8 @@ npm run build
 
 Docker verification must stop the development service before using its shared
 build volume. The production build must override Compose's development
-environment with `-e NODE_ENV=production`; the exact commands are in the root
-README.
+environment with `-e NODE_ENV=production`; the commands for this snapshot are in
+the [Sprint 01 README](https://github.com/RazanRezq/makhzan/blob/469bba732ccc81f018f95414614d9713b6bd0c5a/README.md).
 
 ## Coverage and limitations
 

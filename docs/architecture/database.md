@@ -1,18 +1,34 @@
 # Database architecture
 
-**Scope:** Sprint 02 Groups A–D: database foundation, Better Auth identity tables,
-tenant memberships, active company context and database-backed Products. RLS,
+**Scope:** Sprint 02 through Group F: database foundation, Better Auth identity tables,
+tenant memberships, active company context, Products and Warehouses. RLS,
 stock, orders and category/unit lookup tables remain deferred.
 
 ## Entity relationships
 
 ```mermaid
 erDiagram
+    USER ||--o{ ACCOUNT : has
+    USER ||--o{ SESSION : authenticates
+    USER ||--o{ TENANT_MEMBERSHIPS : joins
+    TENANTS ||--o{ TENANT_MEMBERSHIPS : grants
+    SESSION ||--o| SESSION_TENANT_CONTEXT : selects
+    TENANTS ||--o{ SESSION_TENANT_CONTEXT : selected
+    USER ||--o{ ONBOARDING_REQUESTS : requests
+    TENANTS ||--o{ ONBOARDING_REQUESTS : result
+    USER ||--o{ TENANT_CREATION_RATE_LIMITS : attempts
     TENANTS ||--o{ PRODUCTS : owns
     TENANTS ||--o{ WAREHOUSES : owns
 ```
 
-All identifiers are PostgreSQL-generated UUIDs. Business-owned rows contain a
+The diagram shows foreign keys. Better Auth's standalone `verification` and
+`rate_limit` tables have no foreign keys and are omitted. There are 12
+application tables, excluding migration bookkeeping. See the
+[Drizzle definitions](../../apps/web/src/server/db/schema).
+
+Tenant, product and warehouse IDs are PostgreSQL-generated UUIDs. Better Auth
+uses text IDs. Onboarding operation IDs are caller-provided UUIDs scoped to
+the authenticated user. Product and warehouse rows contain a
 non-null `tenant_id`; product and warehouse tables also expose unique
 `(tenant_id, id)` pairs for future composite tenant-safe foreign keys.
 
@@ -54,7 +70,9 @@ integrity, unit dimensions, and unit conversion rules are deferred until those
 features have approved behavior.
 
 SKU input is normalized in this order: Unicode NFKC, surrounding-whitespace
-trim, whitespace-run collapse to one ASCII space, then uppercase conversion.
+trim, uppercase conversion, then whitespace-run collapse to one ASCII space.
+See the [shared normalizer](../../apps/web/src/lib/database/catalog-validation.ts)
+and [SKU rules](../../apps/web/src/lib/products/product-codes.ts).
 Validation runs after normalization. The stored value is 1-64 characters and
 contains only printable ASCII, optionally separated by single spaces. The
 database independently rejects lowercase, surrounding or repeated spaces,
@@ -68,7 +86,6 @@ in a future integration design.
 - Unique constraints: `(tenant_id, code)` and `(tenant_id, id)`.
 - Tenant FK uses `ON DELETE RESTRICT` and `ON UPDATE RESTRICT`.
 - Index: `(tenant_id, name, id)` for tenant-scoped lists.
-
 - Group F uses the existing table for tenant-scoped management without schema
   changes or automatic seeding. Codes are normalized with NFKC, trimmed and
   uppercased before validating the database's 32-character ASCII code format.
@@ -86,13 +103,26 @@ until the Inventory domain exists.
 ## Timestamp enforcement
 
 The version-controlled `set_updated_at` PostgreSQL trigger function runs before
-every update on all three tables. It restores `created_at` from the old row and
+every update on tenants, products, warehouses, memberships and session tenant
+contexts. It restores `created_at` from the old row and
 sets `updated_at` to `GREATEST(clock_timestamp(), OLD.updated_at)`. This records
 wall-clock update time while preventing clock changes or supplied values from
 moving the timestamp backwards. Database enforcement also covers scripts and
 future writers that bypass application helpers.
 
 ## Migrations
+
+| SQL in [journal order](../../apps/web/drizzle/meta/_journal.json) | Scope |
+| --- | --- |
+| [0000](../../apps/web/drizzle/0000_initial-schema.sql) | Group A: tenant and catalog tables, keys, constraints and indexes. |
+| [0001](../../apps/web/drizzle/0001_updated-at-triggers.sql) | Group A: timestamp function and triggers for the three business tables. |
+| [0002](../../apps/web/drizzle/0002_cooing_hellcat.sql) | Group B: five Better Auth tables and identity relationships. |
+| [0003](../../apps/web/drizzle/0003_regular_thunderbolts.sql) | Group C: memberships, active context, onboarding receipts and attempts. |
+| [0004](../../apps/web/drizzle/0004_tenant-context-triggers.sql) | Group C: timestamp reuse and context version increment. |
+
+Groups D and F consumed existing tables. The [upgrade test](../../apps/web/tests/tenancy/tenancy.integration.test.ts)
+checks that introducing Group C keeps existing business rows and does not assign
+legacy tenants. See [reversal limits](tenancy.md#migration-reversal-considerations).
 
 Drizzle schema files are the structural source of truth. Drizzle Kit generates
 version-controlled SQL and snapshots under `apps/web/drizzle`; custom migration

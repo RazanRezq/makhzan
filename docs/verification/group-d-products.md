@@ -1,5 +1,9 @@
 # Group D Products verification
 
+> Pre-integration snapshot. **Subsequent result:** `4ed0707` passed
+> [hosted CI](https://github.com/RazanRezq/makhzan/actions/runs/41053612922).
+> The uncommitted status below describes the original review, not the current branch.
+
 Verified 29 October 2026 in Docker, on top of
 `605ec2042e3303623b462bd8adcccb2abfe31d9d`. No commit, push or deployment was made.
 

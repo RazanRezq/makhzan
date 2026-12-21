@@ -1,5 +1,9 @@
 # Heroku staging — Phase E1 review
 
+> Historical proposal. Costs, provider behavior and test results below are
+> scoped to the October review. See [release status](README.md) for subsequent
+> changes, including the build-time database configuration.
+
 Reviewed 30 October 2026. **Proposal only; no cloud resources or account changes.**
 Runtime/security configuration below is not implemented or approved by this review.
 
@@ -182,7 +186,7 @@ Every row below is **NOT VERIFIED on Heroku**; local tests are not cloud/browser
 | Failure/recovery | Safe DB outage/readiness 503; migration failure prevents release; isolated restore/rollback drill |
 
 Existing [browser limitations](../verification/group-c-company-selection.md) and
-[four Moderate findings](../../README.md#dependency-security) remain disclosed.
+[four Moderate findings](../verification/README.md#dependency-security) remain disclosed.
 No new cloud or browser PASS is claimed.
 
 ### Local E1 verification

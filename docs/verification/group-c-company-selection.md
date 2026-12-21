@@ -1,5 +1,9 @@
 # Group C and company selection UX verification
 
+> Pre-integration snapshot. **Subsequent result:** `605ec20` passed
+> [hosted CI](https://github.com/RazanRezq/makhzan/actions/runs/40887886674).
+> The browser evidence below has not changed.
+
 Verification record: 29 October 2026 (Europe/Istanbul).
 
 Scope: existing Group C tenant memberships/RBAC plus the pending company-selection
@@ -87,7 +91,7 @@ chain, associated with [GHSA-67mh-4wv8-2f99](https://github.com/advisories/GHSA-
 No High/Critical findings were reported. No forced fixes, dependency upgrades, or
 breaking downgrades were applied. Do not interpret this as a zero-findings audit.
 
-## GitHub Actions and approval
+## GitHub Actions and approval at review time
 
 The already-committed Group C foundation passed its
 [GitHub-hosted CI run](https://github.com/RazanRezq/makhzan/actions/runs/40874375798).

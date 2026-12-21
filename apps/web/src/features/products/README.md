@@ -1,10 +1,12 @@
-# Products table performance
+# Products UI
 
-The Group B table intentionally loads the 42 synthetic demo products into browser memory.
+The Sprint 01 Group B prototype processed 42 synthetic records in memory. That
+design is historical; see the [original measurements](../../../../../docs/learning/sprint-01.md).
 
-- Search and combined filtering scan the dataset in `O(n)` time.
-- Sorting uses `O(n log n)` time and `O(n)` working memory in the table model.
-- Pagination renders at most `p` rows, so the visible table/card work is `O(p)`.
-- Row selection uses stable product IDs with approximately `O(s)` memory for `s` selected rows.
+Today the server returns a tenant-scoped page. The table reflects URL query state;
+it does not filter the current page as if it were the whole catalog. Selection
+applies to loaded rows only. Mutations pass through [Server Actions](actions.ts)
+to the [Products service](../../server/products/product.service.ts).
 
-This client-side approach is bounded to the demo dataset. The PostgreSQL implementation must move filtering, sorting, and pagination into tenant-scoped server queries rather than sending the complete catalog to the browser.
+See the [query and authorization contract](../../../../../docs/architecture/products.md)
+and [PostgreSQL measurements](../../../../../docs/performance/products-postgres.md).

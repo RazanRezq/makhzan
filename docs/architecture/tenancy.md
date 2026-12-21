@@ -1,25 +1,15 @@
 # Tenant architecture
 
-Scope: Sprint 02 Group C. Makhzan owns tenant membership, company onboarding,
+Scope: Sprint 02 Group C and subsequent consumers. Makhzan owns tenant membership, company onboarding,
 authorization, and active company selection. Better Auth remains the sole identity
-and session implementation. No Organization Plugin, membership invitations, RLS,
-Products CRUD, inventory transactions, billing, or extra dependencies are added.
+and session implementation. Products (Group D) and Warehouses (Group F) use
+these guards. The Organization Plugin, invitations, RLS, inventory transactions
+and billing are not implemented.
 
 ## Data model
 
-```mermaid
-erDiagram
-    USER ||--o{ SESSION : authenticates
-    USER ||--o{ TENANT_MEMBERSHIPS : belongs_through
-    TENANTS ||--o{ TENANT_MEMBERSHIPS : has
-    SESSION ||--o| SESSION_TENANT_CONTEXT : selects
-    TENANTS ||--o{ SESSION_TENANT_CONTEXT : selected_company
-    USER ||--o{ ONBOARDING_REQUESTS : submits
-    TENANTS ||--o{ ONBOARDING_REQUESTS : creation_result
-    USER ||--o{ TENANT_CREATION_RATE_LIMITS : attempts
-    TENANTS ||--o{ PRODUCTS : owns
-    TENANTS ||--o{ WAREHOUSES : owns
-```
+See the [database relationship diagram](database.md#entity-relationships)
+for identity, session, membership and business foreign keys.
 
 - `tenant_memberships`: primary key `(tenant_id UUID, user_id TEXT)`; checked
   `OWNER/MANAGER/STAFF/VIEWER` role and `ACTIVE/INACTIVE` status; UTC timestamps.
@@ -90,7 +80,7 @@ For a session with no context row, exactly one eligible company is established b
 `resolveCompanyEntryAction`, an authenticated, trusted-origin POST with no client
 tenant/role selector. Sign-in calls it before a single locale-aware navigation.
 Direct protected-page visits use a neutral opening-workspace boundary that invokes
-the same action after hydration; no company-selection form flashes. Rendering,
+the same action after hydration to avoid showing a chooser. Rendering,
 prefetching, and GET requests only read context and never select a company.
 
 The entry transaction locks the authenticated user (UPDATE), then session, then
@@ -124,7 +114,7 @@ enable an accessible Radix dialog/sheet with current-company indication, keyboar
 navigation, Escape/close, and focus return. A single membership renders a static
 label, not a switch action. Choosing the current company closes without a mutation.
 
-Dashboard and Products require an active membership. Group D adds real
+Dashboard, Products and Warehouses require an active membership. Group D adds real
 tenant-owned Products, using `products.read`/`products.write` and the same locked
 context/membership boundary. Tenant IDs in URLs/headers never select ownership.
 Read rendering shares only a request-scoped context intent and rejects a changed
